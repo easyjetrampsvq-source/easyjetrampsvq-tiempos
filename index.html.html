@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hoja Supervisor">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14161A">
+<title>Hoja de Registro · Supervisor de Vuelo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --ej-orange:#FF6B00;
+    --ej-orange-deep:#D9540A;
+    --ej-orange-glow:rgba(255,107,0,.35);
+    --ej-orange-soft:rgba(255,107,0,.13);
+    --bg:#14161A;
+    --bg-2:#1A1D22;
+    --panel:#1F2329;
+    --panel-2:#252A31;
+    --panel-edge:#333941;
+    --panel-edge-soft:#282D34;
+    --white:#F7F8F6;
+    --slate:#9097A2;
+    --slate-dim:#5B626C;
+    --ok:#3CC17E;
+    --ok-soft:rgba(60,193,126,.13);
+    --danger:#E5544B;
+    --radius-lg:22px;
+    --radius-md:15px;
+    --radius-sm:10px;
+    --shadow-soft:0 10px 28px rgba(0,0,0,.32);
+    --shadow-card:0 14px 40px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--white); }
+  body{
+    font-family:'Inter', sans-serif;
+    min-height:100vh; min-height:100dvh;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    display:flex; flex-direction:column;
+    -webkit-user-select:none; user-select:none;
+    background:
+      radial-gradient(1100px 600px at 50% -10%, rgba(255,107,0,.08), transparent 60%),
+      var(--bg);
+    overflow-x:hidden;
+  }
+  input, textarea{ -webkit-user-select:text; user-select:text; }
+
+  /* ================= SPLASH ================= */
+  #splash{
+    position:fixed; inset:0; z-index:200;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:
+      radial-gradient(900px 500px at 50% 38%, rgba(255,107,0,.16), transparent 65%),
+      var(--bg);
+    transition:opacity .55s ease, visibility .55s ease;
+  }
+  #splash.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+  .splash-plane{
+    position:absolute; top:34%; left:-12%; width:64px; height:64px; color:var(--ej-orange);
+    opacity:0; animation:planeFly 2.1s cubic-bezier(.4,0,.2,1) .15s forwards;
+  }
+  .splash-plane svg{ width:100%; height:100%; transform:rotate(45deg); }
+  @keyframes planeFly{
+    0%{ opacity:0; transform:translate(0,10px) rotate(0deg); }
+    12%{ opacity:1; }
+    75%{ opacity:1; }
+    100%{ opacity:0; transform:translate(132vw,-40px) rotate(0deg); }
+  }
+  .splash-word{
+    font-family:'Poppins',sans-serif; font-weight:800; font-size:44px; letter-spacing:-.01em;
+    opacity:0; transform:translateY(14px) scale(.94);
+    animation:splashWord .7s cubic-bezier(.2,.8,.2,1) .25s forwards;
+  }
+  .splash-word span{ color:var(--ej-orange); }
+  @keyframes splashWord{ to{ opacity:1; transform:none; } }
+  .splash-rule{
+    width:0; height:3px; background:var(--ej-orange); border-radius:3px; margin:16px 0 14px;
+    box-shadow:0 0 18px var(--ej-orange-glow);
+    animation:splashRule .55s ease .75s forwards;
+  }
+  @keyframes splashRule{ to{ width:96px; } }
+  .splash-sub{
+    font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--slate);
+    opacity:0; animation:splashSub .6s ease 1s forwards;
+  }
+  @keyframes splashSub{ to{ opacity:1; } }
+  .splash-tap{
+    position:absolute; bottom:calc(34px + env(safe-area-inset-bottom));
+    font-size:11.5px; color:var(--slate-dim); letter-spacing:.06em;
+    opacity:0; animation:splashSub .6s ease 1.6s forwards;
+  }
+
+  /* ================= LAYOUT ================= */
+  .wrap{ max-width:760px; width:100%; margin:0 auto; padding:0 18px; flex:1; display:flex; flex-direction:column;
+    opacity:0; transform:translateY(8px); transition:opacity .5s ease, transform .5s ease; }
+  .wrap.reveal{ opacity:1; transform:none; }
+
+  header{
+    display:flex; align-items:center; gap:14px;
+    padding:20px 4px 18px;
+    position:relative;
+  }
+  header::after{
+    content:''; position:absolute; left:4px; right:4px; bottom:0; height:1px;
+    background:linear-gradient(90deg, var(--panel-edge-soft), transparent 85%);
+  }
+  .stand-badge{
+    flex:none; width:54px; height:54px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--panel-2), var(--panel));
+    border:2px solid var(--ej-orange);
+    box-shadow:0 0 0 4px var(--ej-orange-soft), var(--shadow-soft);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-weight:700; font-size:16px;
+    color:var(--ej-orange);
+    transition:all .25s ease;
+  }
+  .stand-badge.empty{ border-color:var(--panel-edge); color:var(--slate-dim); font-size:10.5px; box-shadow:none; }
+  .brand{ display:flex; flex-direction:column; gap:3px; }
+  .brand .word{ font-family:'Poppins', sans-serif; font-weight:800; font-size:21px; color:var(--white); letter-spacing:-.01em; }
+  .brand .word span{ color:var(--ej-orange); }
+  .brand .sub{ font-size:11.5px; color:var(--slate); letter-spacing:.04em; }
+
+  .screen{ display:none; flex-direction:column; flex:1; padding:22px 0 26px; }
+  .screen.active{ display:flex; animation:screenIn .38s cubic-bezier(.2,.7,.2,1); }
+  @keyframes screenIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:none;} }
+
+  h1.title{ font-family:'Poppins',sans-serif; font-weight:700; font-size:23px; margin:0 0 5px; }
+  p.desc{ color:var(--slate); font-size:13.5px; margin:0 0 24px; line-height:1.55; }
+
+  /* ================= FORM ================= */
+  .field{ margin-bottom:16px; }
+  .field label{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:12px; font-weight:600; color:var(--slate); text-transform:uppercase; letter-spacing:.05em;
+    margin-bottom:8px;
+  }
+  .field label .req{ color:var(--ej-orange); font-size:10px; letter-spacing:.03em; text-transform:none; font-weight:600; }
+  .field input[type=text]{
+    width:100%; background:var(--panel); border:1.5px solid var(--panel-edge);
+    color:var(--white); font-family:'Inter',sans-serif; font-size:15.5px; font-weight:500;
+    padding:14px 15px; border-radius:var(--radius-sm);
+    outline:none; transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .field input:focus{ border-color:var(--ej-orange); box-shadow:0 0 0 4px var(--ej-orange-soft); }
+  .field input::placeholder{ color:var(--slate-dim); }
+
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  .toggle-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--panel); border:1.5px solid var(--panel-edge);
+    border-radius:var(--radius-sm); padding:14px 15px; margin-bottom:10px;
+  }
+  .toggle-row .tlabel{ font-size:14.5px; font-weight:500; }
+  .toggle-row .tsub{ font-size:11.5px; color:var(--slate); margin-top:2px; }
+  .switch{ position:relative; width:46px; height:27px; flex:none; }
+  .switch input{ opacity:0; width:0; height:0; position:absolute; }
+  .slider{ position:absolute; inset:0; background:var(--panel-edge); border-radius:20px; cursor:pointer; transition:background .18s ease; }
+  .slider::before{ content:''; position:absolute; width:21px; height:21px; left:3px; top:3px; background:var(--white); border-radius:50%; transition:transform .18s ease; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .switch input:checked + .slider{ background:var(--ej-orange); }
+  .switch input:checked + .slider::before{ transform:translateX(19px); }
+
+  #jardineraNameField{ max-height:0; overflow:hidden; opacity:0; transition:all .25s ease; margin-bottom:0; }
+  #jardineraNameField.show{ max-height:100px; opacity:1; margin-bottom:16px; }
+
+  .btn-primary{
+    margin-top:6px;
+    background:linear-gradient(180deg, var(--ej-orange), var(--ej-orange-deep));
+    color:#181A1D; border:none; border-radius:var(--radius-sm);
+    font-family:'Poppins',sans-serif; font-weight:700; font-size:15.5px;
+    padding:17px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    box-shadow:0 10px 24px rgba(255,107,0,.28);
+    transition:transform .1s ease, box-shadow .15s ease;
+  }
+  .btn-primary:active{ transform:scale(.98); box-shadow:0 4px 14px rgba(255,107,0,.22); }
+  .btn-primary:disabled{ background:var(--panel-edge); color:var(--slate-dim); box-shadow:none; }
+
+  .btn-ghost{
+    background:var(--panel); border:1.5px solid var(--panel-edge); color:var(--slate);
+    border-radius:var(--radius-sm); font-family:'Inter',sans-serif; font-weight:600; font-size:14px;
+    padding:14px; cursor:pointer; text-align:center; transition:background .15s ease, transform .1s ease;
+  }
+  .btn-ghost:active{ background:var(--panel-edge-soft); transform:scale(.98); }
+
+  /* ================= OPS GRID ================= */
+  .ops-summary{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 18px; -webkit-overflow-scrolling:touch; }
+  .chip{
+    flex:none; background:var(--panel); border:1px solid var(--panel-edge-soft);
+    border-radius:100px; padding:7px 14px; font-size:12px; color:var(--slate); white-space:nowrap;
+  }
+  .chip b{ color:var(--white); font-weight:600; margin-left:5px; }
+
+  .progress-line{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .progress-line .ptext{ font-size:12px; color:var(--slate); letter-spacing:.04em; text-transform:uppercase; font-weight:600; }
+  .progress-line .pcount{ color:var(--ej-orange); font-family:'IBM Plex Mono',monospace; }
+  .progress-track{ height:6px; border-radius:4px; background:var(--panel-edge-soft); overflow:hidden; margin-bottom:22px; }
+  .progress-fill{ height:100%; border-radius:4px; transition:width .35s cubic-bezier(.3,.8,.3,1); width:0%;
+    background:linear-gradient(90deg, var(--ej-orange-deep), var(--ej-orange));
+    box-shadow:0 0 12px var(--ej-orange-glow); }
+
+  .event-grid{ display:grid; grid-template-columns:1fr 1fr; gap:13px; margin-bottom:22px; }
+  @media (min-width:640px){ .event-grid{ grid-template-columns:1fr 1fr 1fr; } }
+
+  .tile{
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1.5px solid var(--panel-edge);
+    border-radius:var(--radius-md); padding:17px 15px;
+    display:flex; flex-direction:column; gap:11px; min-height:132px;
+    cursor:pointer; position:relative; overflow:hidden;
+    box-shadow:var(--shadow-soft);
+    transition:border-color .18s ease, transform .12s ease, box-shadow .2s ease;
+  }
+  .tile:active{ transform:scale(.96); }
+  .tile .ticon{
+    width:36px; height:36px; border-radius:10px;
+    background:var(--panel-edge-soft); display:flex; align-items:center; justify-content:center;
+    color:var(--slate); transition:all .2s ease;
+  }
+  .tile .ticon svg{ width:19px; height:19px; }
+  .tile .tname{ font-family:'Poppins',sans-serif; font-weight:600; font-size:14.5px; line-height:1.25; }
+  .tile .ttime{ margin-top:auto; font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--slate-dim); font-weight:500; }
+  .tile.done{ border-color:var(--ok); background:linear-gradient(180deg, var(--ok-soft), var(--panel)); box-shadow:0 10px 28px rgba(60,193,126,.14); }
+  .tile.done .ticon{ background:var(--ok-soft); color:var(--ok); }
+  .tile.done .ttime{ color:var(--ok); font-weight:700; }
+  .tile.flash{ animation:tileFlash .5s ease; }
+  @keyframes tileFlash{ 0%{ box-shadow:0 0 0 3px var(--ej-orange); } 100%{ box-shadow:0 10px 28px rgba(60,193,126,.14); } }
+  .tile .tcheck{ position:absolute; top:11px; right:11px; width:18px; height:18px; opacity:0; transform:scale(.6); transition:all .2s ease; color:var(--ok); }
+  .tile.done .tcheck{ opacity:1; transform:scale(1); }
+
+  .finish-btn{ margin-top:auto; }
+  .finish-note{ text-align:center; font-size:11.5px; color:var(--slate-dim); margin-top:11px; }
+
+  /* ================= REPORT ================= */
+  .report-card{
+    background:var(--panel); border:1.5px solid var(--panel-edge);
+    border-radius:var(--radius-lg); overflow:hidden; margin-bottom:20px;
+    box-shadow:var(--shadow-card);
+  }
+  .report-head{
+    background:linear-gradient(135deg, var(--ej-orange), var(--ej-orange-deep));
+    color:#181A1D; padding:22px 22px 20px; position:relative; overflow:hidden;
+  }
+  .report-head::after{
+    content:''; position:absolute; right:-30px; top:-30px; width:140px; height:140px; border-radius:50%;
+    background:rgba(255,255,255,.12);
+  }
+  .report-head .rw{ font-family:'Poppins',sans-serif; font-weight:800; font-size:18px; position:relative; }
+  .report-head .rt{ font-family:'Poppins',sans-serif; font-weight:700; font-size:14px; margin-top:3px; opacity:.85; position:relative; }
+  .report-body{ padding:20px 22px 8px; }
+  .rsection{ margin-bottom:19px; }
+  .rsection h3{ font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--slate); margin:0 0 10px; font-weight:700; }
+  .rline{ display:flex; justify-content:space-between; align-items:baseline; padding:9px 0; border-bottom:1px solid var(--panel-edge-soft); font-size:14px; }
+  .rline:last-child{ border-bottom:none; }
+  .rline .rk{ color:var(--slate); }
+  .rline .rv{ font-weight:600; text-align:right; }
+  .rline .rv.mono{ font-family:'IBM Plex Mono', monospace; color:var(--ej-orange); font-weight:700; }
+
+  .report-actions{ display:flex; flex-direction:column; gap:10px; }
+  .report-actions .row2{ margin-bottom:0; }
+
+  .email-note{
+    background:var(--panel); border:1px dashed var(--panel-edge);
+    border-radius:var(--radius-sm); padding:13px 15px; font-size:12.5px; color:var(--slate);
+    line-height:1.55; margin-bottom:16px;
+  }
+  .email-note b{ color:var(--white); }
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom));
+    transform:translateX(-50%) translateY(10px);
+    background:var(--panel-2); border:1px solid var(--panel-edge);
+    color:var(--white); font-size:13px; font-weight:500;
+    padding:12px 19px; border-radius:100px; box-shadow:var(--shadow-card);
+    opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
+    white-space:nowrap; z-index:50;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="splash-plane">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.5 19l19-7-19-7 4 7-4 7zm5.2-7l-3-5.2L21 12 4.7 17.2l3-5.2z"/></svg>
+  </div>
+  <div class="splash-word">easy<span>Jet</span></div>
+  <div class="splash-rule"></div>
+  <div class="splash-sub">Hoja de registro · Supervisor de vuelo</div>
+  <div class="splash-tap">Toca para continuar</div>
+</div>
+
+<div class="wrap" id="wrap">
+  <header>
+    <div class="stand-badge empty" id="standBadge">STD</div>
+    <div class="brand">
+      <div class="word">easy<span>Jet</span></div>
+      <div class="sub" id="headerSub">Hoja de registro · Supervisor de vuelo</div>
+    </div>
+  </header>
+
+  <!-- SCREEN 1: SETUP -->
+  <div class="screen active" id="screenSetup">
+    <h1 class="title">Datos de la operativa</h1>
+    <p class="desc">Introduce el stand y el personal asignado antes de empezar a registrar tiempos.</p>
+
+    <div class="row2">
+      <div class="field">
+        <label>Stand / Remoto <span class="req">Obligatorio</span></label>
+        <input type="text" id="inStand" placeholder="Ej. 42R" inputmode="text">
+      </div>
+      <div class="field">
+        <label>Nº de vuelo</label>
+        <input type="text" id="inFlight" placeholder="Ej. U28937">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Supervisor de vuelo <span class="req">Obligatorio</span></label>
+      <input type="text" id="inSupervisor" placeholder="Nombre y apellido">
+    </div>
+
+    <div class="field">
+      <label>Persona — Calzos <span class="req">Obligatorio</span></label>
+      <input type="text" id="inCalzos" placeholder="Nombre y apellido">
+    </div>
+
+    <div class="field">
+      <label>Persona — Carga <span class="req">Obligatorio</span></label>
+      <input type="text" id="inCarga" placeholder="Nombre y apellido">
+    </div>
+
+    <div class="toggle-row">
+      <div>
+        <div class="tlabel">Jardinera / Seguridad</div>
+        <div class="tsub">Actívalo solo si la operativa lo requiere</div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="inJardineraToggle">
+        <span class="slider"></span>
+      </label>
+    </div>
+    <div class="field" id="jardineraNameField">
+      <label>Persona — Jardinera/Seguridad</label>
+      <input type="text" id="inJardinera" placeholder="Nombre y apellido">
+    </div>
+
+    <div class="field">
+      <label>Persona — Carreteo <span class="req">Obligatorio</span></label>
+      <input type="text" id="inCarreteo" placeholder="Nombre y apellido">
+    </div>
+
+    <button class="btn-primary" id="startBtn" style="margin-top:8px;">Empezar operativa →</button>
+  </div>
+
+  <!-- SCREEN 2: OPS GRID -->
+  <div class="screen" id="screenOps">
+    <div class="ops-summary" id="opsSummary"></div>
+
+    <div class="progress-line">
+      <span class="ptext">Registro de tiempos</span>
+      <span class="ptext pcount" id="progressCount">0 / 6</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="event-grid" id="eventGrid"></div>
+
+    <button class="btn-primary finish-btn" id="finishBtn">Finalizar operativa ✓</button>
+    <div class="finish-note">Podrás revisar el documento antes de enviarlo</div>
+  </div>
+
+  <!-- SCREEN 3: REPORT -->
+  <div class="screen" id="screenReport">
+    <h1 class="title">Hoja de registro generada</h1>
+    <p class="desc">Revisa los datos, descarga el PDF oficial y envíalo por correo.</p>
+
+    <div class="report-card">
+      <div class="report-head">
+        <div class="rw">easyJet</div>
+        <div class="rt">HOJA DE REGISTRO DE SUPERVISOR DE VUELO</div>
+      </div>
+      <div class="report-body">
+        <div class="rsection">
+          <h3>Operativa</h3>
+          <div id="rOperativa"></div>
+        </div>
+        <div class="rsection">
+          <h3>Personal</h3>
+          <div id="rPersonal"></div>
+        </div>
+        <div class="rsection">
+          <h3>Tiempos registrados</h3>
+          <div id="rTiempos"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="email-note">
+      El botón <b>Enviar por correo</b> abre tu app de Mail con el asunto y el resumen ya escritos;
+      solo tienes que escribir el destinatario. Por seguridad del navegador, el PDF no se adjunta solo:
+      pulsa antes <b>Descargar PDF</b> y adjúntalo manualmente antes de enviarlo.
+    </div>
+
+    <div class="report-actions">
+      <button class="btn-primary" id="downloadPdfBtn">⬇ Descargar PDF</button>
+      <div class="row2">
+        <button class="btn-ghost" id="emailBtn">✉ Enviar por correo</button>
+        <button class="btn-ghost" id="copyBtn">Copiar resumen</button>
+      </div>
+      <div class="row2">
+        <button class="btn-ghost" id="backToOpsBtn">← Volver y editar</button>
+        <button class="btn-ghost" id="newOpsBtn">Nueva operativa</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------- SPLASH ----------
+  const splash = document.getElementById('splash');
+  const wrap = document.getElementById('wrap');
+  function dismissSplash(){
+    if(splash.classList.contains('hidden')) return;
+    splash.classList.add('hidden');
+    wrap.classList.add('reveal');
+    setTimeout(()=>{ splash.style.display='none'; }, 600);
+  }
+  splash.addEventListener('click', dismissSplash);
+  setTimeout(dismissSplash, 2400);
+
+  // ---------- ICONS ----------
+  const ICONS = {
+    calzos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18"/><path d="M6 18a5 5 0 0 1 5-5h1a5 5 0 0 1 5 5"/><path d="M9 13V9a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4"/></svg>',
+    gpu_on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v4M15 2v4"/><rect x="6" y="6" width="12" height="10" rx="2"/><path d="M10 20h4M12 16v4"/></svg>',
+    descarga: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>',
+    carga: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9M7 14l5-5 5 5"/><path d="M4 5h16"/></svg>',
+    cierre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+    gpu_off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="10" rx="2"/><path d="M3 3l18 18"/></svg>'
+  };
+
+  const EVENTS = [
+    {key:'calzos',   label:'Calzos',              icon:ICONS.calzos},
+    {key:'gpu_on',   label:'GPU conectado',       icon:ICONS.gpu_on},
+    {key:'descarga', label:'Descarga',             icon:ICONS.descarga},
+    {key:'carga',    label:'Carga',                icon:ICONS.carga},
+    {key:'cierre',   label:'Cierre de bodega',     icon:ICONS.cierre},
+    {key:'gpu_off',  label:'Desconexión de GPU',   icon:ICONS.gpu_off},
+  ];
+
+  let setup = {};
+  let times = {};
+
+  const $ = id => document.getElementById(id);
+  const toast = $('toast');
+  function showToast(msg){
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toast.classList.remove('show'), 1700);
+  }
+  function fmtTime(d){ return d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}); }
+  function fmtDate(d){ return d.toLocaleDateString('es-ES',{weekday:'long', day:'2-digit', month:'long', year:'numeric'}); }
+  function fmtDateShort(d){ return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'}); }
+
+  function showScreen(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    $(id).classList.add('active');
+  }
+
+  // ---------- SETUP ----------
+  $('inJardineraToggle').addEventListener('change', e=>{
+    $('jardineraNameField').classList.toggle('show', e.target.checked);
+  });
+
+  $('inStand').addEventListener('input', e=>{
+    const v = e.target.value.trim();
+    const badge = $('standBadge');
+    if(v){ badge.textContent = v.slice(0,4).toUpperCase(); badge.classList.remove('empty'); }
+    else { badge.textContent = 'STD'; badge.classList.add('empty'); }
+  });
+
+  $('startBtn').addEventListener('click', () => {
+    const stand = $('inStand').value.trim();
+    const supervisor = $('inSupervisor').value.trim();
+    const calzosP = $('inCalzos').value.trim();
+    const cargaP = $('inCarga').value.trim();
+    const carreteoP = $('inCarreteo').value.trim();
+    const jardOn = $('inJardineraToggle').checked;
+    const jardName = $('inJardinera').value.trim();
+
+    const missing = [];
+    if(!stand) missing.push('Stand/Remoto');
+    if(!supervisor) missing.push('Supervisor de vuelo');
+    if(!calzosP) missing.push('Persona de Calzos');
+    if(!cargaP) missing.push('Persona de Carga');
+    if(!carreteoP) missing.push('Persona de Carreteo');
+    if(jardOn && !jardName) missing.push('Nombre de Jardinera/Seguridad');
+
+    if(missing.length){
+      showToast('Falta: ' + missing[0] + (missing.length>1 ? ` (+${missing.length-1})` : ''));
+      return;
+    }
+
+    setup = {
+      stand, flight: $('inFlight').value.trim(),
+      supervisor, calzos: calzosP, carga: cargaP,
+      jardineraOn: jardOn, jardinera: jardOn ? jardName : null,
+      carreteo: carreteoP,
+      date: new Date()
+    };
+    times = {};
+    $('headerSub').textContent = (setup.flight ? setup.flight + ' · ' : '') + fmtDateShort(setup.date);
+    renderOpsSummary();
+    renderEventGrid();
+    showScreen('screenOps');
+  });
+
+  // ---------- OPS GRID ----------
+  function renderOpsSummary(){
+    const chips = [
+      ['Supervisor', setup.supervisor],
+      ['Calzos', setup.calzos],
+      ['Carga', setup.carga],
+      ...(setup.jardineraOn ? [['Jardinera/Seg.', setup.jardinera]] : []),
+      ['Carreteo', setup.carreteo],
+    ];
+    $('opsSummary').innerHTML = chips.map(([k,v])=>`<div class="chip">${k}<b>${v}</b></div>`).join('');
+  }
+
+  function renderEventGrid(){
+    const grid = $('eventGrid');
+    grid.innerHTML = '';
+    EVENTS.forEach(ev => {
+      const done = !!times[ev.key];
+      const tile = document.createElement('div');
+      tile.className = 'tile' + (done ? ' done' : '');
+      tile.dataset.key = ev.key;
+      tile.innerHTML = `
+        <div class="ticon">${ev.icon}</div>
+        <svg class="tcheck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        <div class="tname">${ev.label}</div>
+        <div class="ttime">${done ? fmtTime(times[ev.key]) : 'Pendiente'}</div>
+      `;
+      tile.addEventListener('click', () => onTileTap(ev.key));
+      grid.appendChild(tile);
+    });
+    updateProgress();
+  }
+
+  function onTileTap(key){
+    const already = times[key];
+    if(already){
+      if(!confirm('Ya registrado a las ' + fmtTime(already) + '. ¿Volver a registrar con la hora actual?')) return;
+    }
+    times[key] = new Date();
+    const ev = EVENTS.find(e=>e.key===key);
+    const tile = document.querySelector(`.tile[data-key="${key}"]`);
+    tile.classList.add('done');
+    tile.querySelector('.ttime').textContent = fmtTime(times[key]);
+    tile.classList.remove('flash'); void tile.offsetWidth; tile.classList.add('flash');
+    showToast((already?'Actualizado':'Registrado') + ': ' + ev.label + ' — ' + fmtTime(times[key]));
+    if(navigator.vibrate) navigator.vibrate(15);
+    updateProgress();
+  }
+
+  function updateProgress(){
+    const count = Object.keys(times).length;
+    $('progressCount').textContent = count + ' / ' + EVENTS.length;
+    $('progressFill').style.width = (count/EVENTS.length*100) + '%';
+  }
+
+  $('finishBtn').addEventListener('click', () => {
+    const count = Object.keys(times).length;
+    if(count < EVENTS.length){
+      if(!confirm(`Solo hay ${count} de ${EVENTS.length} tiempos registrados. ¿Generar el documento igualmente?`)) return;
+    }
+    buildReport();
+    showScreen('screenReport');
+  });
+
+  // ---------- REPORT ----------
+  function buildReport(){
+    const opRows = [
+      ['Fecha', fmtDate(setup.date)],
+      ['Stand / Remoto', setup.stand],
+      ['Nº de vuelo', setup.flight || '—'],
+    ];
+    $('rOperativa').innerHTML = opRows.map(([k,v])=>`<div class="rline"><span class="rk">${k}</span><span class="rv">${v}</span></div>`).join('');
+
+    const persRows = [
+      ['Supervisor de vuelo', setup.supervisor],
+      ['Calzos', setup.calzos],
+      ['Carga', setup.carga],
+      ['Jardinera / Seguridad', setup.jardineraOn ? setup.jardinera : 'No aplica'],
+      ['Carreteo', setup.carreteo],
+    ];
+    $('rPersonal').innerHTML = persRows.map(([k,v])=>`<div class="rline"><span class="rk">${k}</span><span class="rv">${v}</span></div>`).join('');
+
+    $('rTiempos').innerHTML = EVENTS.map(ev => {
+      const t = times[ev.key];
+      return `<div class="rline"><span class="rk">${ev.label}</span><span class="rv mono">${t ? fmtTime(t) : '— sin registrar —'}</span></div>`;
+    }).join('');
+  }
+
+  function buildPlainSummary(){
+    let lines = [];
+    lines.push('EASYJET — HOJA DE REGISTRO DE SUPERVISOR DE VUELO');
+    lines.push('');
+    lines.push('Fecha: ' + fmtDate(setup.date));
+    lines.push('Stand/Remoto: ' + setup.stand);
+    lines.push('Nº de vuelo: ' + (setup.flight || '—'));
+    lines.push('');
+    lines.push('--- PERSONAL ---');
+    lines.push('Supervisor de vuelo: ' + setup.supervisor);
+    lines.push('Calzos: ' + setup.calzos);
+    lines.push('Carga: ' + setup.carga);
+    lines.push('Jardinera/Seguridad: ' + (setup.jardineraOn ? setup.jardinera : 'No aplica'));
+    lines.push('Carreteo: ' + setup.carreteo);
+    lines.push('');
+    lines.push('--- TIEMPOS REGISTRADOS ---');
+    EVENTS.forEach(ev => {
+      const t = times[ev.key];
+      lines.push(ev.label + ': ' + (t ? fmtTime(t) : 'sin registrar'));
+    });
+    lines.push('');
+    lines.push('(PDF oficial adjunto)');
+    return lines.join('\n');
+  }
+
+  $('downloadPdfBtn').addEventListener('click', () => {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    const orange = [255,107,0];
+    const dark = [24,26,29];
+    const grey = [110,116,124];
+
+    doc.setFillColor(...orange);
+    doc.rect(0,0,210,32,'F');
+    doc.setTextColor(...dark);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(20);
+    doc.text('easyJet', 15, 15);
+    doc.setFontSize(11.5);
+    doc.text('HOJA DE REGISTRO DE SUPERVISOR DE VUELO', 15, 24);
+
+    let y = 44;
+    doc.setTextColor(...dark);
+
+    function sectionTitle(t){
+      doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+      doc.setTextColor(...orange);
+      doc.text(t.toUpperCase(), 15, y);
+      doc.setDrawColor(230,230,230);
+      doc.line(15, y+2, 195, y+2);
+      y += 9;
+      doc.setTextColor(...dark);
+    }
+    function row(k,v){
+      doc.setFont('helvetica','normal'); doc.setFontSize(10.5); doc.setTextColor(...grey);
+      doc.text(k, 15, y);
+      doc.setFont('helvetica','bold'); doc.setTextColor(...dark);
+      doc.text(String(v), 100, y);
+      y += 7.5;
+    }
+
+    sectionTitle('Operativa');
+    row('Fecha', fmtDate(setup.date));
+    row('Stand / Remoto', setup.stand);
+    row('Nº de vuelo', setup.flight || '—');
+    y += 4;
+
+    sectionTitle('Personal');
+    row('Supervisor de vuelo', setup.supervisor);
+    row('Calzos', setup.calzos);
+    row('Carga', setup.carga);
+    row('Jardinera / Seguridad', setup.jardineraOn ? setup.jardinera : 'No aplica');
+    row('Carreteo', setup.carreteo);
+    y += 4;
+
+    sectionTitle('Tiempos registrados');
+    EVENTS.forEach(ev => {
+      const t = times[ev.key];
+      row(ev.label, t ? fmtTime(t) : 'Sin registrar');
+    });
+
+    y += 14;
+    doc.setDrawColor(200,200,200);
+    doc.line(15, y, 90, y);
+    doc.line(120, y, 195, y);
+    doc.setFontSize(9); doc.setTextColor(...grey); doc.setFont('helvetica','normal');
+    doc.text('Firma supervisor', 15, y+5);
+    doc.text('Generado automáticamente', 120, y+5);
+
+    doc.setFontSize(8); doc.setTextColor(180,180,180);
+    doc.text('Documento generado el ' + fmtDate(new Date()) + ' a las ' + fmtTime(new Date()), 15, 287);
+
+    const fname = `Hoja_Registro_Supervisor_${setup.stand}_${fmtDateShort(setup.date).replace(/\//g,'-')}.pdf`;
+    doc.save(fname);
+    showToast('PDF descargado');
+  });
+
+  $('emailBtn').addEventListener('click', () => {
+    const subject = `Hoja de Registro Supervisor de Vuelo — Stand ${setup.stand}${setup.flight ? ' — ' + setup.flight : ''}`;
+    const body = buildPlainSummary();
+    const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailto;
+  });
+
+  $('copyBtn').addEventListener('click', async () => {
+    try{
+      await navigator.clipboard.writeText(buildPlainSummary());
+      showToast('Resumen copiado');
+    }catch(e){ showToast('No se pudo copiar'); }
+  });
+
+  $('backToOpsBtn').addEventListener('click', () => showScreen('screenOps'));
+
+  $('newOpsBtn').addEventListener('click', () => {
+    if(!confirm('¿Empezar una nueva operativa? Se perderán los datos actuales no guardados.')) return;
+    setup = {}; times = {};
+    document.querySelectorAll('#screenSetup input[type=text]').forEach(i=>i.value='');
+    $('inJardineraToggle').checked = false;
+    $('jardineraNameField').classList.remove('show');
+    $('standBadge').textContent = 'STD'; $('standBadge').classList.add('empty');
+    $('headerSub').textContent = 'Hoja de registro · Supervisor de vuelo';
+    showScreen('screenSetup');
+  });
+</script>
+</body>
+</html>
